@@ -540,6 +540,7 @@ body.pv .pvh{background-color:var(--bg)}
       </div>
       <div class="row" style="margin-top:6px;display:none"><button class="btn sm" id="fontUp">리디바탕 파일 직접 올리기</button><span class="hint" id="fontSt" style="margin:0"></span><input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden></div>
       <label class="lb">줄 간격 <span id="lhV"></span></label><input type="range" id="lh" min="1.4" max="2.1" step="0.05">
+      <label class="lb">문단 정렬</label><div class="seg" id="justify"><button data-v="0">왼쪽</button><button data-v="1">양쪽 맞춤</button></div>
       <label class="lb">번역</label>
       <div class="seg" id="trans"><button data-v="both">원문 + 번역</button><button data-v="tr">번역만</button><button data-v="orig">원문만</button></div>
       <div class="opt" data-for="simple chartC">
@@ -576,7 +577,7 @@ body.pv .pvh{background-color:var(--bg)}
         <div><label class="lb">글꼴</label><div class="seg" id="cfont"><button data-v="sans">고딕</button><button data-v="gowun">바탕</button><button data-v="serif">명조</button><button data-v="ridi">리디</button></div></div>
         <div><label class="lb">글자 크기</label><div class="stepper"><button class="btn" id="cminus">−</button><b id="cscale">0</b><button class="btn" id="cplus">＋</button></div></div>
         <div><label class="lb">글자색</label><div class="seg" id="ccolor"><button data-v="auto">자동</button><button data-v="w">흰색</button><button data-v="b">검정</button></div></div>
-        <div><label class="lb">정렬</label><div class="seg" id="calign"><button data-v="L">왼쪽</button><button data-v="C">가운데</button><button data-v="R">오른쪽</button></div></div>
+        <div><label class="lb">정렬</label><div class="seg" id="calign"><button data-v="L">왼쪽</button><button data-v="C">가운데</button><button data-v="R">오른쪽</button><button data-v="J">양쪽</button></div></div>
       </div>
       <label class="chk" style="margin-top:8px"><input type="checkbox" id="cdark"> 배경 어둡게</label>
       <label class="lb">글 내용</label>
@@ -636,7 +637,7 @@ function defaults(){return{
   mode:'chat',card:{bg:'grad',bgType:'grad',col:'#c94a5a',col2:'#f2b8c2',gdir:'d',pat:'dots',bgImg:null,html:'',font:'sans',scale:0,color:'auto',align:'L',dark:false,text:'',title:'',author:'',source:'',ratio:'1',width:1080},
   style:{theme:'simple',spkMode:'avatar',url:'',chart:{no:'',date:'',time:'',place:'',name:'',doc:''},stamp:true,stampText:'',ownColor:false,preset:'A',
     font:'sans',size:14.5,lh:1.7,trans:'both',narrItalic:false,imgIndent:false,emptySlot:false,title:'',mark:'',width:1080,split:'0',
-    pic:{on:false,pos:'top',h:220,w:170,sh:240,fit:false,zoom:100,fx:.5,fy:.5,r:12,gap:24,bw:0,bc:'#cfcfcf',name:''},nvlPos:'C',nvlMode:'pages',nvlDim:.55,nvlOutline:true,nvlTight:false,nvlBar:true,nvlTitle:'',retroBg:'#3a6e78',censorMode:'count',nvlBgZoom:1,nvlBgX:.5,nvlBgY:.5,nvlSps:[]}
+    justify:'0',pic:{on:false,pos:'top',h:220,w:170,sh:240,fit:false,zoom:100,fx:.5,fy:.5,r:12,gap:24,bw:0,bc:'#cfcfcf',name:''},nvlPos:'C',nvlMode:'pages',nvlDim:.55,nvlOutline:true,nvlTight:false,nvlBar:true,nvlTitle:'',retroBg:'#3a6e78',censorMode:'count',nvlBgZoom:1,nvlBgX:.5,nvlBgY:.5,nvlSps:[]}
 }}
 // 인물 보관함: 이름 → {en,color,avatar}
 let LIB={};try{LIB=JSON.parse(localStorage.getItem(LIBKEY)||'{}')||{}}catch(e){}
@@ -840,7 +841,9 @@ function layout(ctx,runs,maxW,o){
   const seg=(r,t,w)=>({t,w,s:r.s,b:r.b,i:r.i,u:r.u,k:r.k,hl:r.hl,col:r.col,q:r.q});
   const startLine=()=>{if(q){line.push({t:'',s:'p',w:QI});lw=QI}};
   if(o.indent){line.push({t:'',s:'p',w:o.indent});lw=o.indent}
-  const flush=()=>{while(line.length&&/^\s+$/.test(line[line.length-1].t))lw-=line.pop().w;lines.push({segs:line,w:lw,q});line=[];lw=0;startLine()};
+  const flush=(wrap)=>{while(line.length&&/^\s+$/.test(line[line.length-1].t))lw-=line.pop().w;
+    if(wrap&&o.justify){const ex=maxW-lw;if(ex>0.5){const sp=line.filter(x=>x.t===' ');if(sp.length&&ex<maxW*.35){sp.forEach(x=>x.w+=ex/sp.length);lw=maxW}else if(!sp.length){const cs=line.filter(x=>x.t);if(cs.length>1&&ex<maxW*.2){const d=ex/(cs.length-1);cs.slice(0,-1).forEach(x=>x.w+=d);lw=maxW}}}}
+    lines.push({segs:line,w:lw,q});line=[];lw=0;startLine()};
   for(const r of runs){
     if(r.br){flush();if(q){line=[];lw=0;q=false}continue}
     if(r.quote){q=true;if(!line.length||(line.length===1&&line[0].t===''&&o.indent)){line=[];lw=0;startLine()}continue}
@@ -850,9 +853,9 @@ function layout(ctx,runs,maxW,o){
       if(/^\s+$/.test(tk)){if(!line.length||(q&&line.length===1&&line[0].t===''))continue;const w=ctx.measureText(' ').width;line.push(seg(r,' ',w));lw+=w;continue}
       const w=ctx.measureText(tk).width;
       if(lw+w<=maxW){line.push(seg(r,tk,w));lw+=w;continue}
-      if(w<=maxW-(q?QI:0)){flush();line.push(seg(r,tk,w));lw+=w;continue}
+      if(w<=maxW-(q?QI:0)){flush(1);line.push(seg(r,tk,w));lw+=w;continue}
       for(const ch of Array.from(tk)){const cw=ctx.measureText(ch).width;
-        if(lw+cw>maxW&&line.some(x=>x.t)){if(NOHEAD.includes(ch)&&line.length>1&&line[line.length-1].t.length===1){const last=line.pop();lw-=last.w;flush();line.push(last);lw+=last.w}else if(!NOHEAD.includes(ch))flush()}
+        if(lw+cw>maxW&&line.some(x=>x.t)){if(NOHEAD.includes(ch)&&line.length>1&&line[line.length-1].t.length===1){const last=line.pop();lw-=last.w;flush(1);line.push(last);lw+=last.w}else if(!NOHEAD.includes(ch))flush(1)}
         line.push(seg(r,ch,cw));lw+=cw}
     }
   }
@@ -1082,7 +1085,7 @@ function buildCore(ctx,st,items,adj){
   const T=themeDef(st),fam=FAM[st.font];
   if(adj){T.padR=T.padR??T.pad;if(adj.side==='left')T.pad+=adj.w;else T.padR+=adj.w}
   const sz=st.size+(T.sizeAdd||0),lhm=T.lhMul||st.lh,fm=T.family||fam;
-  const O=(ink,italic)=>({size:sz,lh:Math.round(sz*lhm*10)/10,family:fm,italic,ink,muted:T.mut,trans:T.tr,stroke:T.stroke,strokeW:T.strokeW,censor:T.censor});
+  const O=(ink,italic)=>({justify:st.justify==='1',size:sz,lh:Math.round(sz*lhm*10)/10,family:fm,italic,ink,muted:T.mut,trans:T.tr,stroke:T.stroke,strokeW:T.strokeW,censor:T.censor});
   const blocks=[];let prev=null,curI=-1;const _push=blocks.push.bind(blocks);blocks.push=b=>{b.ii=curI;return _push(b)};
   try{ctx.letterSpacing=T.textLS||'0px'}catch(e){}
   if(T.layout==='table'){
@@ -1206,7 +1209,7 @@ async function renderCard(my){
   if(my!==seq)return;
   const W=LW,auto=C.ratio==='auto',ratio=parseFloat(C.ratio)||1,pad=52,fam=CARD_FONT[C.font]||FAM.sans;
   const white=C.color==='w'||(C.color!=='b'&&((C.bgType==='img'&&C.bgImg)||C.dark||(C.bgType==='html'?htmlLum(C.html,C.col):C.bgType==='grad'?(cLum(C.col||'#000')+cLum(C.col2||'#000'))/2:cLum(C.col||'#c94a5a'))<.5)),ink=white?'#ffffff':'#1f1f1f',mut=white?'rgba(255,255,255,.66)':'rgba(31,31,31,.5)';
-  const size=19+C.scale*1.5,o={size,lh:Math.round(size*1.7),family:fam,italic:true,ink,muted:mut};
+  const size=19+C.scale*1.5,o={justify:C.align==='J',size,lh:Math.round(size*1.7),family:fam,italic:true,ink,muted:mut};
   const ctx=$('#measure').getContext('2d');
   const paras=((C.text||'').trim()?C.text:cardFromItems()).replace(/\r/g,'');
   const L=layout(ctx,parseRuns(paras,'p'),W-2*pad,o);
@@ -1504,7 +1507,7 @@ function setMode(m){S.mode=m;syncTheme();schedule()}
 $('#themes').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;S.style.theme=b.dataset.v;setMode('chat')});
 $('#modeSw').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
 function bindSeg(id,key,obj){obj=obj||(()=>S.style);const el=$('#'+id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(obj()[key])));el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;obj()[key]=b.dataset.v;sync();schedule()});sync();return sync}
-['preset','trans','spkMode','nvlMode','censorMode'].forEach(k=>bindSeg(k,k));
+['preset','trans','spkMode','nvlMode','censorMode','justify'].forEach(k=>bindSeg(k,k));
 const pct=v=>Math.round(v*100)+'%';
 bindVal('nvlBgZoom','nvlBgZoom',true,pct);bindVal('nvlBgX','nvlBgX',true);bindVal('nvlBgY','nvlBgY',true);
 const POSX={L:.28,C:.5,R:.72};
