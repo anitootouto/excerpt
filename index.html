@@ -370,9 +370,9 @@ body.pv .pvh{background-color:var(--bg)}
     <textarea id="raw" placeholder="채팅 내용을 그대로 붙여넣으세요.&#10;내보낸 .txt 전체도, 일부만 복사한 것도 돼요."></textarea>
     <div class="row" style="margin-top:8px">
       <button class="btn pri" id="doParse">정리하기</button>
-      <button class="btn" id="doSel">✂ 선택한 부분만</button>
+      <button class="btn" id="doSel" hidden>✂ 선택한 부분만</button>
       <button class="btn" id="openTxt">txt 열기</button>
-      <button class="btn" id="clipPaste">📋</button>
+      <button class="btn" id="clipPaste" hidden>📋</button>
       <button class="btn" id="clearRaw">지우기</button>
       <input type="file" id="txtFile" accept=".txt,.md,text/plain" hidden>
     </div>
