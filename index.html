@@ -563,13 +563,15 @@ details.acc>summary:hover b{text-decoration:underline;text-underline-offset:3px}
       <details class="acc" data-acc="text"><summary><i>B</i><b>글자</b><small id="sumText"></small></summary><div class="accb">
       <div class="grid2">
         <div><label class="lb" style="margin-top:0">글꼴</label><select id="font"><option value="sans">본고딕</option><option value="serif">본명조</option><option value="gowun">고운바탕</option><option value="ridi">리디바탕</option></select></div>
-        <div><label class="lb" style="margin-top:0">크기 <span id="sizeV"></span></label><input type="range" id="size" min="12" max="20" step="0.5"></div>
+        <div><label class="lb" style="margin-top:0">크기 <span id="sizeV"></span></label><input type="range" id="size" min="10" max="20" step="0.5"></div>
       </div>
       <div class="row" style="margin-top:6px;display:none"><button class="btn sm" id="fontUp">리디바탕 파일 직접 올리기</button><span class="hint" id="fontSt" style="margin:0"></span><input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" hidden></div>
       <label class="lb">줄 간격 <span id="lhV"></span></label><input type="range" id="lh" min="1.4" max="2.1" step="0.05">
       <label class="lb">문단 정렬</label><div class="seg" id="justify"><button data-v="0">왼쪽</button><button data-v="1">양쪽 맞춤</button></div>
       <label class="lb">번역</label>
       <div class="seg" id="trans"><button data-v="both">원문 + 번역</button><button data-v="tr">번역만</button><button data-v="orig">원문만</button></div>
+      <label class="lb">번역 위치</label>
+      <div class="seg" id="trPos"><button data-v="inline">같은 줄 · 대사(번역)</button><button data-v="line">다음 줄 · (번역)</button></div>
       <div class="opt" data-for="simple chartC">
         <label class="lb">화자 표시</label>
         <div class="seg" id="spkMode"><button data-v="avatar">프사 + 이름</button><button data-v="initial">이니셜</button></div>
@@ -614,6 +616,8 @@ details.acc>summary:hover b{text-decoration:underline;text-underline-offset:3px}
         <div><label class="lb" style="margin-top:0">가로 폭</label><select id="width"><option value="720">720px</option><option value="1080">1080px</option><option value="1440">1440px</option></select></div>
         <div class="opt" data-for="simple chartA chartB chartC retro rules thread"><label class="lb" style="margin-top:0">나누기</label><select id="split"><option value="0">한 장으로 길게</option><option value="1.7778">9:16</option><option value="1.5">2:3</option><option value="1.3333">3:4</option><option value="1.25">4:5</option><option value="1">1:1</option></select></div>
       </div>
+      <label class="lb">쪽수 표시</label>
+      <div class="seg" id="pgNo"><button data-v="1">켜기</button><button data-v="0">끄기</button></div>
       </div></details>
     </div>
 
@@ -692,7 +696,7 @@ function defaults(){return{
   raw:'',stickers:[],stkLib:[],stkFx:{sh:'soft',edge:true},speakers:DEF_SPK(),map:{jp:'s1',dq:'s2',kb:'s2'},langSplit:true,sel:[],items:[],
   mode:'chat',card:{bg:'grad',bgType:'grad',col:'#c94a5a',col2:'#f2b8c2',gdir:'d',pat:'dots',bgImg:null,html:'',font:'sans',scale:0,color:'auto',align:'L',dark:false,text:'',title:'',author:'',source:'',ratio:'1',width:1080},
   style:{theme:'simple',spkMode:'avatar',url:'',chart:{no:'',date:'',time:'',place:'',name:'',doc:''},stamp:true,stampText:'',ownColor:false,preset:'A',
-    font:'sans',size:14.5,lh:1.7,trans:'both',narrItalic:false,imgIndent:false,emptySlot:false,title:'',mark:'',width:1080,split:'0',
+    font:'sans',size:14.5,lh:1.7,trans:'both',trPos:'inline',pgNo:'1',narrItalic:false,imgIndent:false,emptySlot:false,title:'',mark:'',width:1080,split:'0',
     justify:'0',pic:{on:false,pos:'top',h:220,w:170,sh:240,fit:false,zoom:100,fx:.5,fy:.5,r:12,gap:24,bw:0,bc:'#cfcfcf',name:''},nvlPos:'C',nvlMode:'pages',nvlDim:.55,nvlOutline:true,nvlTight:false,nvlBar:true,nvlTitle:'',retroBg:'#3a6e78',censorMode:'count',nvlBgZoom:1,nvlBgX:.5,nvlBgY:.5,nvlSps:[]}
 }}
 // 인물 보관함: 이름 → {en,color,avatar}
@@ -1149,7 +1153,7 @@ function sayRuns(st,it){
   let main=it.text,sub=(it.tr||'').trim()?`(${it.tr.trim()})`:'';
   if(st.trans==='tr'&&sub){main=it.br==='jp'||it.br==='kb'?`「${it.tr.trim()}」`:`"${it.tr.trim()}"`;sub=''}
   if(st.trans==='orig')sub='';
-  const runs=parseRuns(main,'p');if(sub)runs.push({t:' ',s:'t'},{t:censorize(sub).replace(/[\uE000\uE001]/g,''),s:'t'});return runs;
+  const runs=parseRuns(main,'p');if(sub)runs.push(st.trPos==='line'?{br:true}:{t:' ',s:'t'},{t:censorize(sub).replace(/[\uE000\uE001]/g,''),s:'t'});return runs;
 }
 const dispName=(sp,T)=>{const n=(T.upper&&sp.en&&sp.en.trim())?sp.en.trim():sp.name;return T.upper?n.toUpperCase():n};
 function rrPath(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -1190,7 +1194,7 @@ function buildCore(ctx,st,items,adj){
     const K=T.kind,pL=T.pad,pR=T.padR,W=LW-pL-pR,SER=FAM.serif,KAN=['〇','一','二','三','四','五','六','七','八','九','十','十一','十二'];
     const items2=items.filter(it=>it.type!=='theme');
     if(st.title&&st.title.trim()&&!items2.some(it=>it.type==='head'&&!it.num))items2.unshift({type:'head',num:0,text:st.title.trim(),id:'_t'});
-    const pair=it=>{const tr=(it.tr||'').trim();if(st.trans==='tr'&&tr)return{m:parseRuns(tr,'p'),s:null};return{m:parseRuns(it.text||'','p'),s:(st.trans==='orig'||!tr)?null:parseRuns(tr,'t')}};
+    const pair=it=>{const tr=(it.tr||'').trim();if(st.trans==='tr'&&tr)return{m:parseRuns(tr,'p'),s:null};if(st.trans!=='orig'&&tr&&st.trPos!=='line')return{m:parseRuns(it.text||'','p').concat([{t:' ',s:'t'}],parseRuns('('+tr+')','t')),s:null};return{m:parseRuns(it.text||'','p'),s:(st.trans==='orig'||!tr)?null:parseRuns('('+tr+')','t')}};
     const isFloat=t=>/^\*?『[\s\S]*』\*?$/.test((t||'').trim());
     const fl=(c,L,y,o)=>L.lines.forEach((ln,k)=>drawLine(c,ln,(LW-ln.w)/2,y+k*o.lh+o.lh/2+o.size*.04,o));
     const sub=(ink,dz)=>{const o=O(ink,false);o.ink=ink;o.size-=(dz||1);o.lh=Math.round(o.size*1.6);o.censorBar=T.censorBar;o.justify=false;return o};
@@ -1325,7 +1329,7 @@ async function render(){
     PIC_HIT=[];LS(B.textLS||'0px');let y=top;for(const b of pages[pi]){b.draw(c,y);y+=b.h}LS('0px');const pics=PIC_HIT;
     LS(B.ls||'0px');
     B.foot.draw(c,(splitR||B.fixedFoot)?H-B.foot.h:y,pi,pages.length,H);LS('0px');
-    if(pages.length>1){const pn=B.pageNo||{};c.save();try{c.letterSpacing='0.5px'}catch(e){}c.font=`400 11px ${FAM.sans}`;c.fillStyle=pn.color||B.mut||'#888';c.textAlign='center';c.textBaseline='middle';c.fillText(String(pi+1),LW/2,pn.y?pn.y(H):H-18);c.restore()}
+    if(pages.length>1&&st.pgNo!=='0'){const pn=B.pageNo||{};c.save();try{c.letterSpacing='0.5px'}catch(e){}c.font=`400 11px ${FAM.sans}`;c.fillStyle=pn.color||B.mut||'#888';c.textAlign='center';c.textBaseline='middle';c.fillText(String(pi+1),LW/2,pn.y?pn.y(H):H-18);c.restore()}
     drawStickers(c,pi,LW,H,pages.length);
     const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(my!==seq)return;
     const url=await blobToURL(blob);if(my!==seq)return;
@@ -1488,7 +1492,7 @@ syncRatio();
 const TH_KO={rules:'수칙서',thread:'괴담 스레드',simple:'기본',chartB:'경과기록',chartC:'미니멀 차트',retro:'레트로 창',nvl:'미연시 화면'};
 function accSum(){const st=S.style,set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t};
   set('sumTheme',(TH_KO[st.theme]||st.theme)+(st.theme==='simple'?' · '+({A:'화이트',B:'다크',X:'직접 '+(st.presetCol||'')}[st.preset]||''):''));
-  const fn=($('#font').selectedOptions[0]||{}).textContent||'';set('sumText',[fn,st.size+'px',{both:'원문+번역',tr:'번역만',orig:'원문만'}[st.trans],st.justify==='1'?'양쪽':''].filter(Boolean).join(' · '));
+  const fn=($('#font').selectedOptions[0]||{}).textContent||'';set('sumText',[fn,st.size+'px',{both:'원문+번역',tr:'번역만',orig:'원문만'}[st.trans]+(st.trans==='both'?(st.trPos==='line'?'(다음 줄)':'(같은 줄)'):''),st.justify==='1'?'양쪽':''].filter(Boolean).join(' · '));
   set('sumPic',st.pic&&st.pic.on?({mid:'사이',top:'위',bottom:'아래',left:'왼쪽',right:'오른쪽'}[st.pic.pos]||'켜짐'):'꺼짐');
   const n=(S.stickers||[]).length;set('sumStk',n?n+'개 붙임':'없음');
   set('sumSave',st.width+'px · '+(($('#split').selectedOptions[0]||{}).textContent||''))}
@@ -1685,7 +1689,7 @@ function setMode(m){S.mode=m;syncTheme();schedule()}
 $('#themes').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;S.style.theme=b.dataset.v;setMode('chat')});
 $('#modeSw').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
 function bindSeg(id,key,obj){obj=obj||(()=>S.style);const el=$('#'+id);const sync=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(obj()[key])));el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;obj()[key]=b.dataset.v;sync();schedule()});sync();return sync}
-['trans','spkMode','nvlMode','censorMode','justify'].forEach(k=>bindSeg(k,k));
+['trans','trPos','pgNo','spkMode','nvlMode','censorMode','justify'].forEach(k=>bindSeg(k,k));
 const syncPreset=bindSeg('preset','preset');
 function syncPresetCol(){const on=S.style.preset==='X';$('#presetColR').style.display=on?'':'none';const c=S.style.presetCol||'#f5f0e6';$('#presetCol').value=c;$('#presetColT').value=c}
 $('#preset').addEventListener('click',()=>{if(S.style.preset==='X'&&!S.style.presetCol)S.style.presetCol='#f5f0e6';syncPresetCol()});
